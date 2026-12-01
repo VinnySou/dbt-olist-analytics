@@ -19,4 +19,4 @@ select
     abs(monthly_total.total_revenue - orders_total.total_revenue) as difference
 from monthly_total
 cross join orders_total
-where abs(monthly_total.total_revenue - orders_total.total_revenue) > 0.01
+where {{ monetary_difference_exceeds_tolerance('monthly_total.total_revenue', 'orders_total.total_revenue') }}

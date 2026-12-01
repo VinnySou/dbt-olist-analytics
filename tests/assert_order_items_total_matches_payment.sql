@@ -18,4 +18,4 @@ select
     abs(fct_orders.payment_value - items_total.items_total_value) as difference
 from {{ ref('fct_orders') }}
 inner join items_total on fct_orders.order_id = items_total.order_id
-where abs(fct_orders.payment_value - items_total.items_total_value) > 0.01
+where {{ monetary_difference_exceeds_tolerance('fct_orders.payment_value', 'items_total.items_total_value') }}

@@ -27,5 +27,7 @@ pra confirmar que o estado atual ainda passa, só então seguir pro próximo ite
 - [x] Teste de freshness/volume nos seeds (ex.: `dbt_utils.recency` ou um teste simples de contagem mínima de linhas por seed) pra pegar regressão caso o gerador sintético mude
 - [x] Teste de distribuição em `fct_orders.order_status` (ex.: `accepted_values` + alerta se algum status ficar com 0 linhas) pra pegar regressão no mix de status gerado pelo seed sintético
 - [x] Macro genérica pra tolerância monetária (hoje `assert_order_items_total_matches_payment` e `assert_monthly_revenue_matches_orders` repetem o mesmo `abs(diff) > 0.01` em SQL solto) — extrair pra um macro reutilizável
-- [ ] Teste unitário (`dbt_unit_testing` ou `unit_tests:` nativo do dbt 1.8+) pra lógica de negócio isolada, ex.: `product_size_category` em `dim_products` ou o cálculo de atraso em `fct_orders`, sem depender dos seeds inteiros
+- [x] Teste unitário (`dbt_unit_testing` ou `unit_tests:` nativo do dbt 1.8+) pra lógica de negócio isolada, ex.: `product_size_category` em `dim_products` ou o cálculo de atraso em `fct_orders`, sem depender dos seeds inteiros
+- [ ] `exposures:` no schema.yml ligando as `analyses/` (e um eventual dashboard) aos marts que elas consultam, pra `dbt docs generate` deixar explícito quem consome cada mart
+- [ ] Teste unitário pro macro `amounts_differ` (hoje só os models têm `unit_tests:`) cobrindo a tolerância monetária nos limites (diferença exatamente em 0.01, logo abaixo e logo acima)
 

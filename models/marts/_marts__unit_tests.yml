@@ -1,0 +1,48 @@
+version: 2
+
+unit_tests:
+  - name: test_dim_products_size_category_boundaries
+    description: >
+      Cobre os limiares de `product_size_category` em `dim_products` (pequeno < 30.000 cm³,
+      medio < 100.000 cm³, senão grande) nos dois limites exatos e no caso de volume nulo,
+      sem depender dos seeds inteiros.
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          - {product_id: 'p_pequeno', category: 'utilidades_domesticas', product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 10}
+          - {product_id: 'p_medio_no_limite_inferior', category: 'utilidades_domesticas', product_weight_g: 1000, product_length_cm: 30, product_height_cm: 100, product_width_cm: 10}
+          - {product_id: 'p_medio', category: 'utilidades_domesticas', product_weight_g: 2000, product_length_cm: 40, product_height_cm: 40, product_width_cm: 40}
+          - {product_id: 'p_grande_no_limite_inferior', category: 'utilidades_domesticas', product_weight_g: 5000, product_length_cm: 100, product_height_cm: 100, product_width_cm: 10}
+          - {product_id: 'p_grande', category: 'utilidades_domesticas', product_weight_g: 10000, product_length_cm: 60, product_height_cm: 60, product_width_cm: 60}
+          - {product_id: 'p_dimensao_nula', category: 'utilidades_domesticas', product_weight_g: 500, product_length_cm: null, product_height_cm: 10, product_width_cm: 10}
+    expect:
+      rows:
+        - {product_id: 'p_pequeno', product_size_category: 'pequeno'}
+        - {product_id: 'p_medio_no_limite_inferior', product_size_category: 'medio'}
+        - {product_id: 'p_medio', product_size_category: 'medio'}
+        - {product_id: 'p_grande_no_limite_inferior', product_size_category: 'grande'}
+        - {product_id: 'p_grande', product_size_category: 'grande'}
+        - {product_id: 'p_dimensao_nula', product_size_category: 'unknown'}
+
+  - name: test_fct_orders_delivery_delay_only_for_delivered
+    description: >
+      Cobre o cálculo de `delivery_time_days`/`delivery_delay_days` em `fct_orders`: atraso
+      positivo quando a entrega passa da estimativa, negativo quando chega antes, e nulo para
+      pedidos que não estão `delivered` - isolado dos seeds inteiros.
+    model: fct_orders
+    given:
+      - input: ref('stg_olist__orders')
+        rows:
+          - {order_id: 'o_atrasado', customer_id: 'c1', order_status: 'delivered', purchased_at: "2024-05-01", approved_at: "2024-05-01", delivered_at: "2024-05-10", estimated_delivery_at: "2024-05-05"}
+          - {order_id: 'o_adiantado', customer_id: 'c1', order_status: 'delivered', purchased_at: "2024-05-01", approved_at: "2024-05-01", delivered_at: "2024-05-03", estimated_delivery_at: "2024-05-05"}
+          - {order_id: 'o_nao_entregue', customer_id: 'c1', order_status: 'shipped', purchased_at: "2024-05-01", approved_at: "2024-05-01", delivered_at: null, estimated_delivery_at: "2024-05-05"}
+      - input: ref('stg_olist__payments')
+        rows: []
+      - input: ref('stg_olist__reviews')
+        rows: []
+    expect:
+      rows:
+        - {order_id: 'o_atrasado', delivery_time_days: 9, delivery_delay_days: 5}
+        - {order_id: 'o_adiantado', delivery_time_days: 2, delivery_delay_days: -2}
+        - {order_id: 'o_nao_entregue', delivery_time_days: null, delivery_delay_days: null}

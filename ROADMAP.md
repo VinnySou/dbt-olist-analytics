@@ -27,5 +27,7 @@ pra confirmar que o estado atual ainda passa, só então seguir pro próximo ite
 - [x] Teste de freshness/volume nos seeds (ex.: `dbt_utils.recency` ou um teste simples de contagem mínima de linhas por seed) pra pegar regressão caso o gerador sintético mude
 - [x] Teste de distribuição em `fct_orders.order_status` (ex.: `accepted_values` + alerta se algum status ficar com 0 linhas) pra pegar regressão no mix de status gerado pelo seed sintético
 - [x] Macro genérica pra tolerância monetária (hoje `assert_order_items_total_matches_payment` e `assert_monthly_revenue_matches_orders` repetem o mesmo `abs(diff) > 0.01` em SQL solto) — extrair pra um macro reutilizável
-- [ ] Teste unitário (`dbt_unit_testing` ou `unit_tests:` nativo do dbt 1.8+) pra lógica de negócio isolada, ex.: `product_size_category` em `dim_products` ou o cálculo de atraso em `fct_orders`, sem depender dos seeds inteiros
+- [x] Teste unitário (`dbt_unit_testing` ou `unit_tests:` nativo do dbt 1.8+) pra lógica de negócio isolada, ex.: `product_size_category` em `dim_products` ou o cálculo de atraso em `fct_orders`, sem depender dos seeds inteiros
+- [ ] CI falhando silenciosamente em erro de parsing do dbt (ex.: YAML inválido em algum `schema.yml`): hoje só `dbt build` roda no workflow; adicionar um `dbt parse` ou `dbt compile` antes, com mensagem de erro mais direta, pra não precisar ler o log inteiro do build pra achar um erro de YAML
+- [ ] Mais um caso de teste unitário: `fct_order_items` incremental (`is_incremental()`) hoje não tem nenhuma cobertura de unit test pro filtro `order_purchase_date_key >= max(...)` — vale isolar essa lógica também, já que é a parte mais fácil de quebrar sem perceber num refactor
 

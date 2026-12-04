@@ -1,0 +1,51 @@
+unit_tests:
+  - name: test_dim_products_product_size_category
+    description: >
+      Cobre as faixas de `product_size_category` (pequeno/medio/grande/unknown) a partir do volume
+      calculado em `dim_products` (comprimento x altura x largura), incluindo os limites exatos de
+      30.000 e 100.000 cm³, sem depender dos seeds inteiros.
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          - {product_id: 'unit_pequeno', category: 'brinquedos', product_length_cm: 10, product_height_cm: 10, product_width_cm: 10}
+          - {product_id: 'unit_pequeno_limite', category: 'brinquedos', product_length_cm: 10, product_height_cm: 10, product_width_cm: 299}
+          - {product_id: 'unit_medio_limite_inferior', category: 'brinquedos', product_length_cm: 10, product_height_cm: 10, product_width_cm: 300}
+          - {product_id: 'unit_medio', category: 'brinquedos', product_length_cm: 40, product_height_cm: 40, product_width_cm: 40}
+          - {product_id: 'unit_grande_limite', category: 'brinquedos', product_length_cm: 10, product_height_cm: 100, product_width_cm: 100}
+          - {product_id: 'unit_grande', category: 'brinquedos', product_length_cm: 60, product_height_cm: 60, product_width_cm: 60}
+          - {product_id: 'unit_unknown', category: 'brinquedos', product_length_cm: null, product_height_cm: 10, product_width_cm: 10}
+    expect:
+      rows:
+        - {product_id: 'unit_pequeno', product_size_category: 'pequeno'}
+        - {product_id: 'unit_pequeno_limite', product_size_category: 'pequeno'}
+        - {product_id: 'unit_medio_limite_inferior', product_size_category: 'medio'}
+        - {product_id: 'unit_medio', product_size_category: 'medio'}
+        - {product_id: 'unit_grande_limite', product_size_category: 'grande'}
+        - {product_id: 'unit_grande', product_size_category: 'grande'}
+        - {product_id: 'unit_unknown', product_size_category: 'unknown'}
+
+  - name: test_fct_orders_delivery_time_and_delay
+    description: >
+      Cobre o cálculo de `delivery_time_days` e `delivery_delay_days` em `fct_orders`: pedido entregue com
+      atraso, pedido entregue antes do estimado e pedido ainda não entregue (que deve ficar nulo nas duas
+      colunas). Pagamentos e reviews são mockados com uma linha não relacionada, isolando o teste da lógica
+      de entrega das agregações de pagamento/review.
+    model: fct_orders
+    given:
+      - input: ref('stg_olist__orders')
+        rows:
+          - {order_id: 'unit_atraso', customer_id: 'c1', order_status: 'delivered', purchased_at: '2024-01-01 00:00:00', approved_at: '2024-01-01 01:00:00', delivered_at: '2024-01-10 00:00:00', estimated_delivery_at: '2024-01-05 00:00:00'}
+          - {order_id: 'unit_antecipado', customer_id: 'c2', order_status: 'delivered', purchased_at: '2024-02-01 00:00:00', approved_at: '2024-02-01 01:00:00', delivered_at: '2024-02-05 00:00:00', estimated_delivery_at: '2024-02-10 00:00:00'}
+          - {order_id: 'unit_nao_entregue', customer_id: 'c3', order_status: 'shipped', purchased_at: '2024-03-01 00:00:00', approved_at: '2024-03-01 01:00:00', delivered_at: null, estimated_delivery_at: '2024-03-10 00:00:00'}
+      - input: ref('stg_olist__payments')
+        rows:
+          - {order_id: 'unrelated_order', payment_sequential: 1, payment_type: 'credit_card', payment_installments: 1, payment_value: 10.0}
+      - input: ref('stg_olist__reviews')
+        rows:
+          - {review_id: 'r1', order_id: 'unrelated_order', review_score: 5}
+    expect:
+      rows:
+        - {order_id: 'unit_atraso', delivery_time_days: 9, delivery_delay_days: 5}
+        - {order_id: 'unit_antecipado', delivery_time_days: 4, delivery_delay_days: -5}
+        - {order_id: 'unit_nao_entregue', delivery_time_days: null, delivery_delay_days: null}

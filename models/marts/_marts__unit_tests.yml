@@ -1,0 +1,24 @@
+unit_tests:
+  - name: test_dim_products_product_size_category
+    description: >
+      Cobre as quatro ramificações do `case` que calcula `product_size_category` em `dim_products`
+      (pequeno/medio/grande/unknown), incluindo os limites exatos de 30.000 cm³ e 100.000 cm³, sem
+      depender dos seeds inteiros.
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          - {product_id: 'p_pequeno', category: 'livros', product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 100}
+          - {product_id: 'p_limite_pequeno_medio', category: 'livros', product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 300}
+          - {product_id: 'p_medio', category: 'eletronicos', product_weight_g: 2000, product_length_cm: 20, product_height_cm: 20, product_width_cm: 100}
+          - {product_id: 'p_limite_medio_grande', category: 'moveis', product_weight_g: 15000, product_length_cm: 100, product_height_cm: 10, product_width_cm: 100}
+          - {product_id: 'p_grande', category: 'moveis', product_weight_g: 20000, product_length_cm: 50, product_height_cm: 50, product_width_cm: 50}
+          - {product_id: 'p_unknown', category: 'moveis', product_weight_g: 20000, product_length_cm: 50, product_height_cm: 50, product_width_cm: null}
+    expect:
+      rows:
+        - {product_id: 'p_pequeno', product_size_category: 'pequeno'}
+        - {product_id: 'p_limite_pequeno_medio', product_size_category: 'medio'}
+        - {product_id: 'p_medio', product_size_category: 'medio'}
+        - {product_id: 'p_limite_medio_grande', product_size_category: 'grande'}
+        - {product_id: 'p_grande', product_size_category: 'grande'}
+        - {product_id: 'p_unknown', product_size_category: 'unknown'}

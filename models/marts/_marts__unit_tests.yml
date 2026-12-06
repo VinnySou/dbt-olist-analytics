@@ -1,0 +1,31 @@
+version: 2
+
+unit_tests:
+  - name: test_dim_products_product_size_category
+    description: >
+      Cobre as faixas de `product_size_category` em `dim_products` (incluindo as fronteiras exatas de
+      30.000 cm³ e 100.000 cm³) e o caso de volume nulo, sem depender dos seeds inteiros.
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          # 10 * 10 * 299 = 29.900 cm³ -> abaixo do corte de pequeno
+          - {product_id: 'p_pequeno', category: 'moveis', product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 299}
+          # 10 * 10 * 300 = 30.000 cm³ -> fronteira exata, já conta como medio
+          - {product_id: 'p_medio_fronteira_baixa', category: 'moveis', product_weight_g: 1000, product_length_cm: 10, product_height_cm: 10, product_width_cm: 300}
+          # 10 * 10 * 999 = 99.900 cm³ -> ainda medio
+          - {product_id: 'p_medio', category: 'moveis', product_weight_g: 2000, product_length_cm: 10, product_height_cm: 10, product_width_cm: 999}
+          # 10 * 10 * 1000 = 100.000 cm³ -> fronteira exata, já conta como grande
+          - {product_id: 'p_grande_fronteira', category: 'moveis', product_weight_g: 3000, product_length_cm: 10, product_height_cm: 10, product_width_cm: 1000}
+          # 20 * 20 * 1000 = 400.000 cm³ -> grande, bem acima do corte
+          - {product_id: 'p_grande', category: 'moveis', product_weight_g: 20000, product_length_cm: 20, product_height_cm: 20, product_width_cm: 1000}
+          # dimensão ausente -> volume nulo -> unknown
+          - {product_id: 'p_sem_dimensao', category: 'moveis', product_weight_g: 500, product_length_cm: null, product_height_cm: 10, product_width_cm: 10}
+    expect:
+      rows:
+        - {product_id: 'p_pequeno', product_size_category: 'pequeno'}
+        - {product_id: 'p_medio_fronteira_baixa', product_size_category: 'medio'}
+        - {product_id: 'p_medio', product_size_category: 'medio'}
+        - {product_id: 'p_grande_fronteira', product_size_category: 'grande'}
+        - {product_id: 'p_grande', product_size_category: 'grande'}
+        - {product_id: 'p_sem_dimensao', product_size_category: 'unknown'}

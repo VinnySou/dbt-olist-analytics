@@ -27,5 +27,7 @@ pra confirmar que o estado atual ainda passa, só então seguir pro próximo ite
 - [x] Teste de freshness/volume nos seeds (ex.: `dbt_utils.recency` ou um teste simples de contagem mínima de linhas por seed) pra pegar regressão caso o gerador sintético mude
 - [x] Teste de distribuição em `fct_orders.order_status` (ex.: `accepted_values` + alerta se algum status ficar com 0 linhas) pra pegar regressão no mix de status gerado pelo seed sintético
 - [x] Macro genérica pra tolerância monetária (hoje `assert_order_items_total_matches_payment` e `assert_monthly_revenue_matches_orders` repetem o mesmo `abs(diff) > 0.01` em SQL solto) — extrair pra um macro reutilizável
-- [ ] Teste unitário (`dbt_unit_testing` ou `unit_tests:` nativo do dbt 1.8+) pra lógica de negócio isolada, ex.: `product_size_category` em `dim_products` ou o cálculo de atraso em `fct_orders`, sem depender dos seeds inteiros
+- [x] Teste unitário (`dbt_unit_testing` ou `unit_tests:` nativo do dbt 1.8+) pra lógica de negócio isolada, ex.: `product_size_category` em `dim_products` ou o cálculo de atraso em `fct_orders`, sem depender dos seeds inteiros
+- [ ] Teste unitário pra `delivery_time_days`/`delivery_delay_days` em `fct_orders` (mockando `stg_olist__orders` via `unit_tests:`), cobrindo pedido `delivered` vs. não `delivered` e atraso positivo/negativo vs. estimativa
+- [ ] Mover o setup do ambiente (venv, `pip install`, `generate_seed_data.py`, `dbt deps`) pra um Makefile ou script único, hoje repetido manualmente a cada sessão
 

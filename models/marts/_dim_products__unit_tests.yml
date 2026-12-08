@@ -1,0 +1,59 @@
+version: 2
+
+unit_tests:
+  - name: test_dim_products_size_category
+    description: >
+      Cobre a classificação de porte (`product_size_category`) de `dim_products` isoladamente,
+      sem depender dos seeds inteiros: cada linha do fixture força um ramo do `case` (pequeno,
+      fronteira pra médio, fronteira pra grande e volume ausente).
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          - product_id: "prod_pequeno"
+            category: "informatica_acessorios"
+            product_weight_g: 500
+            product_length_cm: 10
+            product_height_cm: 10
+            product_width_cm: 10
+          - product_id: "prod_medio_fronteira_baixa"
+            category: "moveis_decoracao"
+            product_weight_g: 5000
+            product_length_cm: 30
+            product_height_cm: 10
+            product_width_cm: 100
+          - product_id: "prod_grande_fronteira"
+            category: "eletrodomesticos"
+            product_weight_g: 20000
+            product_length_cm: 100
+            product_height_cm: 10
+            product_width_cm: 100
+          - product_id: "prod_grande"
+            category: "moveis_sala"
+            product_weight_g: 40000
+            product_length_cm: 100
+            product_height_cm: 100
+            product_width_cm: 100
+          - product_id: "prod_sem_dimensao"
+            category: "unknown"
+            product_weight_g: 300
+            product_length_cm: null
+            product_height_cm: 10
+            product_width_cm: 10
+    expect:
+      rows:
+        - product_id: "prod_pequeno"
+          product_volume_cm3: 1000
+          product_size_category: "pequeno"
+        - product_id: "prod_medio_fronteira_baixa"
+          product_volume_cm3: 30000
+          product_size_category: "medio"
+        - product_id: "prod_grande_fronteira"
+          product_volume_cm3: 100000
+          product_size_category: "grande"
+        - product_id: "prod_grande"
+          product_volume_cm3: 1000000
+          product_size_category: "grande"
+        - product_id: "prod_sem_dimensao"
+          product_volume_cm3: null
+          product_size_category: "unknown"

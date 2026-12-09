@@ -1,0 +1,44 @@
+unit_tests:
+  - name: test_dim_products_product_size_category
+    description: >
+      Cobre os limites exatos de `product_size_category` em `dim_products` (pequeno < 30.000cm³,
+      medio < 100.000cm³, grande >= 100.000cm³, unknown quando falta alguma dimensão) sem depender
+      dos seeds inteiros.
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          - {product_id: "p_pequeno", category: "toys", product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 299}
+          - {product_id: "p_medio_limite_inferior", category: "toys", product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 300}
+          - {product_id: "p_medio_limite_superior", category: "toys", product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 999}
+          - {product_id: "p_grande_limite", category: "toys", product_weight_g: 500, product_length_cm: 10, product_height_cm: 10, product_width_cm: 1000}
+          - {product_id: "p_sem_dimensao", category: "toys", product_weight_g: 500, product_length_cm: null, product_height_cm: 10, product_width_cm: 10}
+    expect:
+      rows:
+        - {product_id: "p_pequeno", product_volume_cm3: 29900, product_size_category: "pequeno"}
+        - {product_id: "p_medio_limite_inferior", product_volume_cm3: 30000, product_size_category: "medio"}
+        - {product_id: "p_medio_limite_superior", product_volume_cm3: 99900, product_size_category: "medio"}
+        - {product_id: "p_grande_limite", product_volume_cm3: 100000, product_size_category: "grande"}
+        - {product_id: "p_sem_dimensao", product_volume_cm3: null, product_size_category: "unknown"}
+
+  - name: test_fct_orders_delivery_time_and_delay
+    description: >
+      Cobre `delivery_time_days` e `delivery_delay_days` em `fct_orders`: só calculados quando
+      `order_status = 'delivered'`, positivo em `delivery_delay_days` significa atraso e negativo
+      significa entrega antecipada. Não depende dos seeds inteiros.
+    model: fct_orders
+    given:
+      - input: ref('stg_olist__orders')
+        rows:
+          - {order_id: "o_entregue_antecipado", customer_id: "c1", order_status: "delivered", purchased_at: "2024-01-01", approved_at: "2024-01-01", delivered_at: "2024-01-05", estimated_delivery_at: "2024-01-10"}
+          - {order_id: "o_entregue_atrasado", customer_id: "c2", order_status: "delivered", purchased_at: "2024-02-01", approved_at: "2024-02-01", delivered_at: "2024-02-10", estimated_delivery_at: "2024-02-05"}
+          - {order_id: "o_ainda_a_caminho", customer_id: "c3", order_status: "shipped", purchased_at: "2024-03-01", approved_at: "2024-03-01", delivered_at: null, estimated_delivery_at: "2024-03-10"}
+      - input: ref('stg_olist__payments')
+        rows: []
+      - input: ref('stg_olist__reviews')
+        rows: []
+    expect:
+      rows:
+        - {order_id: "o_entregue_antecipado", delivery_time_days: 4, delivery_delay_days: -5}
+        - {order_id: "o_entregue_atrasado", delivery_time_days: 9, delivery_delay_days: 5}
+        - {order_id: "o_ainda_a_caminho", delivery_time_days: null, delivery_delay_days: null}

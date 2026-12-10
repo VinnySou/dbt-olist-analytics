@@ -1,0 +1,53 @@
+version: 2
+
+unit_tests:
+  - name: test_dim_products_size_category_boundaries
+    description: >
+      Testa isoladamente a classificação de porte em `dim_products` (sem depender dos seeds inteiros):
+      volume nulo cai em 'unknown', e os limites 30.000 cm³ e 100.000 cm³ são tratados como
+      'pequeno até <30.000', 'medio até <100.000' e 'grande dali em diante' (limite inferior de cada
+      faixa pertence à faixa de cima, não à de baixo).
+    model: dim_products
+    given:
+      - input: ref('stg_olist__products')
+        rows:
+          - {product_id: "p_unknown", category: "toys", product_weight_g: 500, product_length_cm: null, product_height_cm: 10, product_width_cm: 10}
+          - {product_id: "p_pequeno", category: "toys", product_weight_g: 500, product_length_cm: 29, product_height_cm: 10, product_width_cm: 100}
+          - {product_id: "p_medio_no_limite_inferior", category: "toys", product_weight_g: 500, product_length_cm: 30, product_height_cm: 10, product_width_cm: 100}
+          - {product_id: "p_medio_no_limite_superior", category: "toys", product_weight_g: 500, product_length_cm: 99, product_height_cm: 10, product_width_cm: 100}
+          - {product_id: "p_grande_no_limite", category: "toys", product_weight_g: 500, product_length_cm: 100, product_height_cm: 10, product_width_cm: 100}
+          - {product_id: "p_grande", category: "toys", product_weight_g: 20000, product_length_cm: 100, product_height_cm: 100, product_width_cm: 1000}
+    expect:
+      rows:
+        - {product_id: "p_unknown", product_size_category: "unknown"}
+        - {product_id: "p_pequeno", product_size_category: "pequeno"}
+        - {product_id: "p_medio_no_limite_inferior", product_size_category: "medio"}
+        - {product_id: "p_medio_no_limite_superior", product_size_category: "medio"}
+        - {product_id: "p_grande_no_limite", product_size_category: "grande"}
+        - {product_id: "p_grande", product_size_category: "grande"}
+
+  - name: test_fct_orders_delivery_delay_calculation
+    description: >
+      Testa isoladamente `delivery_time_days`/`delivery_delay_days` em `fct_orders`: só são calculados
+      quando `order_status = 'delivered'` (nulos para `shipped`/`canceled` mesmo com `delivered_at`
+      ausente), e o atraso é positivo quando a entrega passa da estimativa e negativo quando chega antes.
+    model: fct_orders
+    given:
+      - input: ref('stg_olist__orders')
+        rows:
+          - {order_id: "o_no_prazo", customer_id: "c1", order_status: "delivered", purchased_at: "2024-01-01", approved_at: "2024-01-01", delivered_at: "2024-01-10", estimated_delivery_at: "2024-01-10"}
+          - {order_id: "o_atrasado", customer_id: "c1", order_status: "delivered", purchased_at: "2024-01-01", approved_at: "2024-01-01", delivered_at: "2024-01-15", estimated_delivery_at: "2024-01-10"}
+          - {order_id: "o_antecipado", customer_id: "c1", order_status: "delivered", purchased_at: "2024-01-01", approved_at: "2024-01-01", delivered_at: "2024-01-05", estimated_delivery_at: "2024-01-10"}
+          - {order_id: "o_ainda_a_caminho", customer_id: "c1", order_status: "shipped", purchased_at: "2024-01-01", approved_at: "2024-01-01", delivered_at: null, estimated_delivery_at: "2024-01-10"}
+          - {order_id: "o_cancelado", customer_id: "c1", order_status: "canceled", purchased_at: "2024-01-01", approved_at: null, delivered_at: null, estimated_delivery_at: "2024-01-10"}
+      - input: ref('stg_olist__payments')
+        rows: []
+      - input: ref('stg_olist__reviews')
+        rows: []
+    expect:
+      rows:
+        - {order_id: "o_no_prazo", delivery_time_days: 9, delivery_delay_days: 0}
+        - {order_id: "o_atrasado", delivery_time_days: 14, delivery_delay_days: 5}
+        - {order_id: "o_antecipado", delivery_time_days: 4, delivery_delay_days: -5}
+        - {order_id: "o_ainda_a_caminho", delivery_time_days: null, delivery_delay_days: null}
+        - {order_id: "o_cancelado", delivery_time_days: null, delivery_delay_days: null}
